@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>导医 - 智慧医疗问诊</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#000}
+a{text-decoration:none;color:inherit}
+ul{list-style:none}
+input,textarea,button,select{font-family:inherit;border:none;outline:none;background:none}
+
+:root{
+  --primary:#5B4DFF;
+  --primary-d:#4F46E5;
+  --primary-light:#EDEEFC;
+  --primary-shadow:rgba(91,77,255,.25);
+  --blue:#2563EB;
+  --blue-light:#3B82F6;
+  --blue-bg:#EFF6FF;
+  --green:#10B981;
+  --green-bg:#D1FAE5;
+  --orange:#F59E0B;
+  --orange-bg:#FEF3C7;
+  --danger:#EF4444;
+  --bg:#F2F3F5;
+  --card:#FFFFFF;
+  --text:#1A1A1A;
+  --text-2:#6B7280;
+  --text-3:#9CA3AF;
+  --border:#E5E7EB;
+  --input-bg:#F7F8FA;
+  --radius:14px;
+  --nav-h:44px;
+  --tab-h:83px;
+  --status-h:54px;
+  --safe-bottom:34px;
+}
+
+/* === Phone Frame === */
+.phone-wrap{display:flex;justify-content:center;align-items:center;width:100%;height:100%;background:linear-gradient(135deg,#0f0f1e,#1a1a2e)}
+.phone-frame{position:relative;width:390px;height:844px;background:var(--bg);border-radius:55px;overflow:hidden;box-shadow:0 0 0 12px #1a1a1c,0 0 0 14px #2d2d2f,0 25px 70px rgba(0,0,0,.6)}
+.dynamic-island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:120px;height:37px;background:#000;border-radius:20px;z-index:9999;display:flex;align-items:center;justify-content:space-between;padding:0 14px}
+.dynamic-island .di-camera{width:10px;height:10px;background:#1a1a1a;border-radius:50%;position:relative}
+.dynamic-island .di-camera::after{content:'';position:absolute;inset:2px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#2a4a6a,#0a0a0a 60%)}
+.dynamic-island .di-sensor{width:6px;height:6px;background:#1a1a1a;border-radius:50%}
+.phone-home{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;background:#1a1a1c;border-radius:3px;z-index:9999}
+
+/* === Status Bar === */
+.status-bar{height:var(--status-h);display:flex;align-items:flex-end;justify-content:space-between;padding:0 28px 8px;font-size:15px;font-weight:600;color:var(--text);z-index:100;position:relative}
+.status-bar.dark{color:#fff}
+.status-bar.transparent{background:transparent}
+.status-bar .sb-right{display:flex;align-items:center;gap:6px;font-size:13px}
+.signal{display:flex;align-items:flex-end;gap:1.5px}
+.signal span{width:3px;border-radius:1px;background:currentColor}
+.signal span:nth-child(1){height:4px}
+.signal span:nth-child(2){height:6px}
+.signal span:nth-child(3){height:8px}
+.signal span:nth-child(4){height:10px}
+.wifi-icon{width:15px;height:11px;position:relative}
+.wifi-icon::before{content:'';position:absolute;inset:0;border:2px solid currentColor;border-bottom:none;border-radius:15px 15px 0 0;clip-path:polygon(15% 100%,85% 100%,70% 0,30% 0)}
+.wifi-icon::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:3px;height:3px;border-radius:50%;background:currentColor}
+.battery{width:26px;height:13px;border:1.5px solid currentColor;border-radius:3.5px;position:relative;display:inline-block}
+.battery::after{content:'';position:absolute;right:-4px;top:3.5px;width:2.5px;height:6px;background:currentColor;border-radius:0 1.5px 1.5px 0}
+.battery::before{content:'';position:absolute;inset:1.5px;background:currentColor;border-radius:1.5px;width:75%}
+
+/* === Nav Bar === */
+.nav-bar{height:var(--nav-h);display:flex;align-items:center;justify-content:center;padding:0 16px;position:relative;z-index:90;background:var(--bg)}
+.nav-bar .nav-title{font-size:17px;font-weight:600}
+.nav-bar .nav-back{position:absolute;left:8px;font-size:17px;color:var(--primary);cursor:pointer;display:flex;align-items:center;gap:1px;padding:6px 8px}
+.nav-bar .nav-back svg{width:12px;height:21px;fill:var(--primary)}
+.nav-bar .nav-right{position:absolute;right:16px;font-size:15px;color:var(--primary);cursor:pointer}
+
+/* === App Container (Flex Layout) === */
+.app-container{position:absolute;top:0;left:0;right:0;bottom:0;display:none;flex-direction:column;z-index:50}
+.app-container.active{display:flex}
+
+/* === Pages === */
+.page-container{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;position:relative;scrollbar-width:none}
+.page-container::-webkit-scrollbar{display:none}
+.page{display:none;min-height:100%;background:var(--bg);animation:fade-in .25s ease}
+.page.active{display:block}
+.sub-page{display:none;position:absolute;top:0;left:0;right:0;bottom:0;background:var(--bg);z-index:200;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.sub-page::-webkit-scrollbar{display:none}
+.sub-page.active{display:block;animation:slide-in .3s cubic-bezier(.32,.72,0,1)}
+.fullscreen-page{display:none;position:absolute;top:0;left:0;right:0;bottom:0;z-index:300;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.fullscreen-page::-webkit-scrollbar{display:none}
+.fullscreen-page.active{display:block}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+@keyframes slide-in{from{transform:translateX(100%)}to{transform:translateX(0)}}
+@keyframes slide-up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes scale-in{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+
+/* === Tab Bar === */
+.tab-bar{height:var(--tab-h);background:rgba(255,255,255,.85);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:.5px solid rgba(0,0,0,.08);display:flex;padding-bottom:var(--safe-bottom);flex-shrink:0}
+.tab-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;padding-top:8px;transition:all .15s}
+.tab-item .tab-icon{width:26px;height:26px;display:flex;align-items:center;justify-content:center}
+.tab-item .tab-icon svg{width:26px;height:26px;fill:var(--text-3);transition:fill .15s}
+.tab-item .tab-label{font-size:10px;color:var(--text-3);transition:color .15s}
+.tab-item.active .tab-icon svg{fill:var(--primary)}
+.tab-item.active .tab-label{color:var(--primary)}
+
+/* === Common === */
+.card{background:var(--card);border-radius:var(--radius);box-shadow:0 1px 3px rgba(0,0,0,.05);overflow:hidden}
+.section-title{font-size:16px;font-weight:700;margin:20px 16px 10px;display:flex;align-items:center;gap:6px}
+.toast{position:fixed;top:140px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.78);color:#fff;padding:10px 22px;border-radius:22px;font-size:14px;z-index:9999;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;white-space:nowrap;max-width:320px}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(-4px)}
+
+/* === Loading Spinner === */
+.spinner{width:20px;height:20px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ===================== */
+/* === LOGIN PAGE === */
+/* ===================== */
+.login-page{display:flex;flex-direction:column;align-items:center;min-height:100%;background:#fff;padding:70px 32px 20px}
+.login-logo{width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,#5B4DFF,#7C3AED);display:flex;align-items:center;justify-content:center;font-size:36px;margin-bottom:20px;box-shadow:0 8px 24px var(--primary-shadow);animation:scale-in .4s ease}
+.login-title{font-size:26px;font-weight:700;color:var(--text);margin-bottom:6px}
+.login-sub{font-size:14px;color:var(--text-2);margin-bottom:36px}
+.login-field{width:100%;margin-bottom:18px}
+.login-field label{display:block;font-size:13px;color:var(--text-2);margin-bottom:8px;padding-left:4px}
+.login-input-wrap{display:flex;align-items:center;background:var(--input-bg);border-radius:12px;padding:0 14px;height:52px;gap:8px;transition:box-shadow .2s,border-color .2s;border:1.5px solid transparent}
+.login-input-wrap.focused{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-shadow)}
+.login-input-wrap input{flex:1;font-size:15px;color:var(--text);background:none}
+.login-input-wrap input::placeholder{color:var(--text-3)}
+.login-input-wrap .prefix{display:flex;align-items:center;gap:5px;font-size:15px;color:var(--text);white-space:nowrap;padding-right:10px;border-right:1px solid var(--border)}
+.login-input-wrap .code-btn{font-size:14px;color:var(--primary);white-space:nowrap;cursor:pointer;padding:6px 10px;border-radius:8px;transition:background .15s}
+.login-input-wrap .code-btn:active{background:var(--primary-light)}
+.login-input-wrap .code-btn.disabled{color:var(--text-3);cursor:not-allowed}
+.login-agree{display:flex;align-items:flex-start;gap:10px;margin:12px 0 24px;font-size:13px;color:var(--text-2);line-height:1.5}
+.login-agree .checkbox{width:20px;height:20px;border:2px solid var(--border);border-radius:6px;flex-shrink:0;margin-top:1px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;transition:all .15s}
+.login-agree .checkbox.checked{background:var(--primary);border-color:var(--primary)}
+.login-agree .checkbox.checked::after{content:'✓';font-size:13px}
+.login-agree a{color:var(--primary)}
+.login-btn{width:100%;height:52px;background:linear-gradient(90deg,#5B4DFF,#7C3AED);color:#fff;border-radius:16px;font-size:17px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 8px 24px var(--primary-shadow);transition:transform .1s,opacity .15s}
+.login-btn:active{transform:scale(.97);opacity:.9}
+.login-btn.loading{background:#a0a0a0;box-shadow:none}
+.login-divider{display:flex;align-items:center;gap:12px;margin:28px 0;width:100%}
+.login-divider::before,.login-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.login-divider span{font-size:13px;color:var(--text-3)}
+.login-social{display:flex;justify-content:center;gap:24px;margin-bottom:24px}
+.login-social .ls-item{width:48px;height:48px;border-radius:50%;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;background:#fff;transition:transform .1s}
+.login-social .ls-item:active{transform:scale(.9)}
+.login-footer{text-align:center;font-size:13px;color:var(--text-2)}
+.login-footer a{color:var(--primary);font-weight:500}
+
+/* ===================== */
+/* === HOME PAGE === */
+/* ===================== */
+.home-header{display:flex;align-items:center;gap:8px;padding:8px 16px;background:#fff}
+.home-header .loc{display:flex;align-items:center;gap:3px;font-size:14px;font-weight:600;color:var(--text);cursor:pointer;white-space:nowrap}
+.home-header .loc svg{width:14px;height:14px;fill:var(--primary)}
+.home-header .search{flex:1;display:flex;align-items:center;gap:6px;background:var(--input-bg);border-radius:9px;padding:8px 10px}
+.home-header .search svg{width:15px;height:15px;fill:var(--text-3)}
+.home-header .search input{flex:1;font-size:14px;background:none}
+.home-header .search input::placeholder{color:var(--text-3)}
+.home-header .bell{font-size:20px;cursor:pointer;position:relative;width:24px;height:24px;display:flex;align-items:center;justify-content:center}
+.home-header .bell svg{width:22px;height:22px;fill:var(--text)}
+.home-header .bell .dot{position:absolute;top:0;right:0;width:8px;height:8px;background:var(--danger);border-radius:50%;border:1.5px solid #fff}
+
+.hero-banner{margin:8px 16px;border-radius:16px;overflow:hidden;height:160px;position:relative;cursor:pointer}
+.hero-banner .hero-bg{width:100%;height:100%;background:linear-gradient(135deg,#1a3a5c 0%,#2d6a9f 50%,#5B8FB9 100%);display:flex;align-items:center}
+.hero-banner .hero-overlay{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.55),transparent 70%)}
+.hero-banner .hero-content{position:absolute;bottom:16px;left:16px;color:#fff;z-index:2}
+.hero-banner .hero-badge{display:inline-block;background:var(--blue);color:#fff;font-size:11px;padding:3px 10px;border-radius:12px;margin-bottom:8px;font-weight:500}
+.hero-banner .hero-title{font-size:20px;font-weight:700;letter-spacing:.5px}
+.hero-banner .hero-sub{font-size:13px;opacity:.85;margin-top:3px}
+.hero-banner .hero-btn{margin-top:10px;display:inline-block;background:#fff;color:var(--blue);font-size:13px;font-weight:600;padding:6px 16px;border-radius:16px}
+
+.service-grid{display:flex;justify-content:space-around;margin:0 16px 8px;padding:18px 8px;background:var(--card);border-radius:var(--radius);box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.service-item{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:transform .1s}
+.service-item:active{transform:scale(.92)}
+.service-item .si-icon{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px}
+.service-item .si-name{font-size:13px;font-weight:600;color:var(--text)}
+.service-item .si-sub{font-size:11px;color:var(--text-3)}
+
+.promo-banner{margin:8px 16px;border-radius:16px;overflow:hidden;padding:16px 20px;color:#fff;display:flex;align-items:center;justify-content:space-between;cursor:pointer;background:linear-gradient(135deg,#FF8C42 0%,#FF6B6B 100%);transition:transform .1s}
+.promo-banner:active{transform:scale(.98)}
+.promo-banner .pb-left .pb-title{font-size:16px;font-weight:700}
+.promo-banner .pb-left .pb-sub{font-size:12px;opacity:.85;margin-top:3px}
+.promo-banner .pb-left .pb-tag{display:inline-block;background:rgba(255,255,255,.25);font-size:11px;padding:3px 10px;border-radius:12px;margin-top:8px}
+.promo-banner .pb-icon{font-size:36px;opacity:.9}
+
+.vip-card{margin:8px 16px;border-radius:16px;overflow:hidden;padding:22px;color:#fff;position:relative;cursor:pointer;background:linear-gradient(135deg,#1E1B4B 0%,#312E81 100%);transition:transform .1s}
+.vip-card:active{transform:scale(.98)}
+.vip-card .vip-badge{position:absolute;top:14px;right:14px;background:linear-gradient(90deg,#F5C542,#FFD700);color:#1E1B4B;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px}
+.vip-card .vip-title{font-size:16px;font-weight:700}
+.vip-card .vip-sub{font-size:13px;opacity:.7;margin-top:3px}
+.vip-card .vip-offer{font-size:30px;font-weight:800;color:#F5C542;margin:10px 0 2px}
+.vip-card .vip-detail{font-size:12px;opacity:.6}
+.vip-card .vip-btn{margin-top:12px;width:100%;height:42px;background:#fff;color:#1E1B4B;border-radius:21px;font-size:15px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center}
+
+.pay-section{margin:12px 16px;background:var(--card);border-radius:var(--radius);padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.pay-section .pay-title{font-size:13px;color:var(--text-2);margin-bottom:14px;text-align:center}
+.pay-section .pay-list{display:flex;justify-content:space-around;flex-wrap:wrap;gap:10px}
+.pay-section .pay-item{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text-2)}
+.pay-section .pay-item .pay-logo{width:28px;height:18px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:#fff}
+.pay-logo.visa{background:linear-gradient(90deg,#1A1F71,#0D1240)}
+.pay-logo.mc{background:linear-gradient(135deg,#EB001B,#F79E1B)}
+.pay-logo.pp{background:linear-gradient(90deg,#003087,#009CDE)}
+.pay-logo.alipay{background:#1677FF}
+.pay-logo.weixin{background:#07C160}
+.pay-logo.unionpay{background:linear-gradient(90deg,#E21826,#00467F)}
+
+/* ===================== */
+/* === FORM PAGE === */
+/* ===================== */
+.form-header{padding:28px 20px 20px;color:#fff;background:linear-gradient(135deg,#2563EB,#3B82F6);border-radius:0 0 20px 20px}
+.form-header .fh-icon{width:48px;height:48px;border-radius:12px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:10px}
+.form-header .fh-title{font-size:20px;font-weight:700}
+.form-header .fh-sub{font-size:13px;opacity:.85;margin-top:5px;line-height:1.4}
+
+.form-section{margin:12px 16px;background:var(--card);border-radius:var(--radius);padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.05);position:relative}
+.form-section .fs-bar{position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:2px}
+.form-section .fs-header{display:flex;align-items:center;gap:8px;margin-bottom:16px;padding-left:8px}
+.form-section .fs-header .fs-title{font-size:16px;font-weight:600}
+.form-row{display:flex;gap:12px;margin-bottom:14px}
+.form-row .form-field{flex:1}
+.form-field{margin-bottom:14px}
+.form-field:last-child{margin-bottom:0}
+.form-field label{display:block;font-size:13px;color:var(--text-2);margin-bottom:6px;padding-left:2px}
+.form-field input,.form-field textarea{width:100%;background:var(--input-bg);border-radius:10px;padding:11px 13px;font-size:14px;color:var(--text);border:1.5px solid transparent;transition:border-color .2s}
+.form-field input:focus,.form-field textarea:focus{border-color:var(--primary)}
+.form-field input::placeholder,.form-field textarea::placeholder{color:var(--text-3)}
+.form-field textarea{min-height:88px;resize:none;line-height:1.5}
+.gender-group{display:flex;gap:10px}
+.gender-group .gg-btn{flex:1;height:44px;border-radius:10px;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;color:var(--text-2);cursor:pointer;background:var(--input-bg);transition:all .15s}
+.gender-group .gg-btn.selected{border-color:var(--blue);background:var(--blue-bg);color:var(--blue);font-weight:600}
+.form-submit{margin:16px}
+.form-submit button{width:100%;height:50px;background:linear-gradient(90deg,var(--blue),var(--blue-light));color:#fff;border-radius:25px;font-size:17px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 4px 14px rgba(37,99,235,.25);transition:transform .1s}
+.form-submit button:active{transform:scale(.97)}
+.form-disclaimer{text-align:center;font-size:12px;color:var(--text-3);margin:8px 16px 20px;line-height:1.5}
+
+/* ===================== */
+/* === DOCTOR REPLY === */
+/* ===================== */
+.reply-header{padding:12px 16px;color:#fff;background:linear-gradient(135deg,#4F46E5,#7C3AED)}
+.reply-header .rh-top{display:flex;align-items:center;justify-content:space-between}
+.reply-header .rh-left{display:flex;align-items:center;gap:8px}
+.reply-header .rh-left .rh-title{font-size:16px;font-weight:600}
+.reply-header .rh-case{display:flex;align-items:center;gap:4px;font-size:13px}
+.reply-header .rh-badge{background:rgba(255,255,255,.2);padding:3px 12px;border-radius:14px;font-weight:600;font-size:12px}
+.reply-card{margin:12px 16px;background:var(--card);border-radius:var(--radius);padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.reply-card .rc-header{display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:16px;font-weight:600}
+.reply-patient{display:flex;align-items:center;gap:14px}
+.reply-patient .rp-avatar{width:54px;height:54px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:26px;background:var(--primary-light);flex-shrink:0}
+.reply-patient .rp-info{flex:1;min-width:0}
+.reply-patient .rp-name{font-size:17px;font-weight:600;display:flex;align-items:center;gap:6px}
+.reply-patient .rp-name .tag{font-size:11px;padding:2px 9px;border-radius:12px;font-weight:500}
+.tag.tag-blue{background:#DBEAFE;color:#3B82F6}
+.tag.tag-orange{background:#FEF3C7;color:#D97706}
+.reply-patient .rp-contact{font-size:12px;color:var(--text-2);margin-top:4px;display:flex;align-items:center;gap:5px}
+.reply-section{margin-top:14px}
+.reply-section .rs-label{font-size:13px;color:var(--text-2);margin-bottom:5px}
+.reply-section .rs-content{font-size:14px;color:var(--text);line-height:1.6}
+.reply-section .rs-content.bold{font-weight:600}
+.reply-section .rs-content.italic{font-style:italic;color:var(--text-2)}
+.reply-section .rs-box{background:var(--input-bg);padding:14px;border-radius:10px;line-height:1.8;font-size:14px}
+.reply-status{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:3px 12px;border-radius:14px;font-weight:500}
+.reply-status.pending{background:#FEF3C7;color:#D97706}
+.reply-actions{display:flex;justify-content:flex-end;gap:12px;margin:16px;padding-bottom:20px}
+.reply-actions .btn-draft{padding:10px 18px;border:1px solid var(--border);border-radius:12px;font-size:14px;color:var(--text);cursor:pointer;background:#fff}
+.reply-actions .btn-send{padding:10px 22px;background:linear-gradient(90deg,var(--primary),#7C3AED);color:#fff;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:4px;box-shadow:0 4px 14px var(--primary-shadow)}
+
+/* ===================== */
+/* === MY PAGE === */
+/* ===================== */
+.my-header{padding:24px 16px 18px;color:#fff;background:linear-gradient(135deg,#4F46E5,#7C3AED);border-radius:0 0 20px 20px}
+.my-profile{display:flex;align-items:center;gap:14px}
+.my-profile .mp-avatar{width:60px;height:60px;border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:30px;background:rgba(255,255,255,.2);flex-shrink:0}
+.my-profile .mp-info{flex:1;min-width:0}
+.my-profile .mp-name{font-size:18px;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.my-profile .mp-name .tag{font-size:11px;padding:2px 9px;border-radius:12px;font-weight:500}
+.my-profile .mp-contact{font-size:12px;opacity:.85;margin-top:4px;display:flex;align-items:center;gap:5px}
+.my-actions{display:flex;gap:10px;margin-top:16px}
+.my-actions .ma-btn{padding:8px 16px;border-radius:20px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:5px;transition:transform .1s}
+.my-actions .ma-btn:active{transform:scale(.95)}
+.my-actions .ma-edit{background:#fff;color:var(--text)}
+.my-actions .ma-consult{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.3)}
+.my-tabs{display:flex;gap:8px;padding:0 16px;margin:16px 0 10px}
+.my-tabs .mt-item{padding:6px 16px;border-radius:18px;font-size:13px;color:var(--text-2);cursor:pointer;background:#fff;border:1px solid var(--border);transition:all .15s}
+.my-tabs .mt-item.active{background:var(--text);color:#fff;border-color:var(--text)}
+.consult-card{margin:0 16px 10px;background:var(--card);border-radius:var(--radius);padding:15px;box-shadow:0 1px 3px rgba(0,0,0,.05);cursor:pointer;transition:transform .1s}
+.consult-card:active{transform:scale(.98)}
+.consult-card .cc-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.consult-card .cc-avatar{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:21px;flex-shrink:0}
+.consult-card .cc-info{flex:1;min-width:0}
+.consult-card .cc-name{font-size:15px;font-weight:600;display:flex;align-items:center;gap:4px}
+.consult-card .cc-dept{font-size:12px;color:var(--text-2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.consult-card .cc-status{font-size:12px;padding:3px 10px;border-radius:12px;font-weight:500;flex-shrink:0}
+.consult-card .cc-status.pending{background:#FEF3C7;color:#D97706}
+.consult-card .cc-status.ended{background:#D1FAE5;color:#059669}
+.consult-card .cc-status.active{background:#DBEAFE;color:#2563EB}
+.consult-card .cc-preview{font-size:13px;color:var(--text-2);line-height:1.5;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.consult-card .cc-footer{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+.consult-card .cc-time{font-size:12px;color:var(--text-3)}
+.consult-card .cc-link{font-size:13px;color:var(--primary);font-weight:500}
+.consult-card .cc-badge{font-size:11px;background:var(--danger);color:#fff;padding:2px 7px;border-radius:10px}
+.consult-new{margin:0 16px 10px;border:2px dashed var(--border);border-radius:var(--radius);padding:22px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:border-color .15s,background .15s}
+.consult-new:active{border-color:var(--primary);background:var(--primary-light)}
+.consult-new .cn-icon{font-size:26px;color:var(--text-3)}
+.consult-new .cn-text{font-size:14px;color:var(--text-3)}
+.my-stats{display:flex;gap:10px;margin:16px}
+.my-stats .ms-card{flex:1;background:var(--card);border-radius:var(--radius);padding:16px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.my-stats .ms-card .ms-icon{font-size:24px;margin-bottom:6px}
+.my-stats .ms-card .ms-value{font-size:22px;font-weight:700;color:var(--text)}
+.my-stats .ms-card .ms-label{font-size:12px;color:var(--text-2);margin-top:3px}
+
+/* === Bottom safe area for scrollable sub-pages === */
+.bottom-safe{height:40px}
+</style>
+</head>
+<body>
+<div class="phone-wrap">
+<div class="phone-frame">
+<div class="dynamic-island">
+  <div class="di-camera"></div>
+  <div class="di-sensor"></div>
+</div>
+<div class="phone-home"></div>
+
+<!-- ========== LOGIN PAGE (Full Screen) ========== -->
+<div class="fullscreen-page active" id="loginPage">
+  <div class="status-bar" style="background:#fff;">
+    <span id="sbTime">9:41</span>
+    <div class="sb-right">
+      <div class="signal"><span></span><span></span><span></span><span></span></div>
+      <div class="wifi-icon"></div>
+      <span class="battery"></span>
+    </div>
+  </div>
+  <div class="login-page">
+    <div class="login-logo">🏥</div>
+    <div class="login-title">短信登录</div>
+    <div class="login-sub">无需密码，验证即登录</div>
+
+    <div class="login-field">
+      <label>手机号码</label>
+      <div class="login-input-wrap" id="phoneWrap">
+        <div class="prefix"><span>📱</span> <span>+86</span></div>
+        <input type="tel" id="loginPhone" placeholder="请输入您的手机号" maxlength="11">
+      </div>
+    </div>
+
+    <div class="login-field">
+      <label>验证码</label>
+      <div class="login-input-wrap" id="codeWrap">
+        <span>🛡️</span>
+        <input type="text" id="loginCode" placeholder="6位验证码" maxlength="6">
+        <span class="code-btn" id="codeBtn" onclick="sendCode()">获取验证码</span>
+      </div>
+    </div>
+
+    <div class="login-agree">
+      <div class="checkbox" id="agreeBox" onclick="toggleAgree()"></div>
+      <span>我已阅读并同意<a>服务协议</a>和<a>隐私政策</a></span>
+    </div>
+
+    <button class="login-btn" id="loginBtn" onclick="doLogin()">立即登录 →</button>
+
+    <div class="login-divider"><span>其他登录方式</span></div>
+
+    <div class="login-social">
+      <div class="ls-item" style="color:#07C160" onclick="showToast('微信登录开发中…')">💬</div>
+      <div class="ls-item" style="color:#333" onclick="showToast('GitHub登录开发中…')">🐙</div>
+      <div class="ls-item" style="color:#000" onclick="showToast('Apple登录开发中…')">🍎</div>
+    </div>
+
+    <div class="login-footer">还没有账号？<a onclick="showToast('注册功能开发中…')">即刻加入</a></div>
+  </div>
+</div>
+
+<!-- ========== MAIN APP (After Login) ========== -->
+<div class="app-container" id="appContainer">
+<!-- Status Bar -->
+<div class="status-bar" id="mainStatusBar">
+  <span id="sbTime2">9:41</span>
+  <div class="sb-right">
+    <div class="signal"><span></span><span></span><span></span><span></span></div>
+    <div class="wifi-icon"></div>
+    <span class="battery"></span>
+  </div>
+</div>
+
+<!-- Page Container -->
+<div class="page-container" id="pageContainer">
+
+  <!-- ===== HOME PAGE ===== -->
+  <div class="page active" id="page-home">
+    <div class="home-header">
+      <div class="loc" onclick="showToast('城市切换开发中…')">
+        <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 010-5 2.5 2.5 0 010 5z"/></svg>
+        <span>北京市</span>
+        <span style="font-size:10px;">▾</span>
+      </div>
+      <div class="search" onclick="showToast('搜索功能开发中…')">
+        <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 001.48-5.34c-.47-2.78-2.79-5-5.59-5.34a6.505 6.505 0 00-7.27 7.27c.34 2.8 2.56 5.12 5.34 5.59a6.5 6.5 0 005.34-1.48l.27.28v.79l4.25 4.25c.41.41 1.08.41 1.49 0 .41-.41.41-1.08 0-1.49L15.5 14zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <input placeholder="搜索专家、医院、服务" readonly>
+      </div>
+      <div class="bell" onclick="showToast('暂无新通知')">
+        <svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+        <span class="dot"></span>
+      </div>
+    </div>
+
+    <!-- Hero Banner -->
+    <div class="hero-banner" onclick="showToast('北京健康旅游活动详情')">
+      <div class="hero-bg"></div>
+      <div class="hero-overlay"></div>
+      <div class="hero-content">
+        <span class="hero-badge">官方策划</span>
+        <div class="hero-title">北京健康旅游</div>
+        <div class="hero-sub">深度医疗康养 · 品质古都之旅</div>
+        <span class="hero-btn">立即探索</span>
+      </div>
+    </div>
+
+    <!-- Service Categories -->
+    <div class="service-grid">
+      <div class="service-item" onclick="showToast('健康体检服务开发中…')">
+        <div class="si-icon" style="background:#DBEAFE;">🏥</div>
+        <span class="si-name">健康体检</span>
+        <span class="si-sub">深度筛查</span>
+      </div>
+      <div class="service-item" onclick="showToast('公立医院挂号开发中…')">
+        <div class="si-icon" style="background:#D1FAE5;">⛪</div>
+        <span class="si-name">公立医院</span>
+        <span class="si-sub">名医挂号</span>
+      </div>
+      <div class="service-item" onclick="showToast('口腔美容服务开发中…')">
+        <div class="si-icon" style="background:#EDE9FE;">🦷</div>
+        <span class="si-name">口腔美容</span>
+        <span class="si-sub">美齿焕新</span>
+      </div>
+    </div>
+
+    <!-- Promo Banner -->
+    <div class="promo-banner" onclick="showToast('特价医疗咨询活动')">
+      <div class="pb-left">
+        <div class="pb-title">查看特价医疗咨询</div>
+        <div class="pb-sub">针对个人报告 专家一对一解读</div>
+        <span class="pb-tag">⏰ 限时限量优惠中</span>
+      </div>
+      <span class="pb-icon">🎧</span>
+    </div>
+
+    <!-- VIP Card -->
+    <div class="vip-card" onclick="showToast('VIP会员权益开发中…')">
+      <span class="vip-badge">VIP GOLD</span>
+      <div class="vip-title">新用户欢迎礼包</div>
+      <div class="vip-sub">开启您的尊享健康管理之旅</div>
+      <div class="vip-offer">最高立减20%</div>
+      <div class="vip-detail">免费试用 VIP Gold 权益 30天</div>
+      <button class="vip-btn">立即领取权益</button>
+    </div>
+
+    <!-- Payment Methods -->
+    <div class="pay-section">
+      <div class="pay-title">支持安全支付方式</div>
+      <div class="pay-list">
+        <div class="pay-item"><span class="pay-logo alipay">支</span>支付宝</div>
+        <div class="pay-item"><span class="pay-logo weixin">微</span>微信支付</div>
+        <div class="pay-item"><span class="pay-logo unionpay">UP</span>银联</div>
+        <div class="pay-item"><span class="pay-logo visa">VISA</span></div>
+        <div class="pay-item"><span class="pay-logo mc">MC</span></div>
+        <div class="pay-item"><span class="pay-logo pp">PP</span>PayPal</div>
+      </div>
+    </div>
+    <div class="bottom-safe"></div>
+  </div>
+
+  <!-- ===== MY PAGE ===== -->
+  <div class="page" id="page-my">
+    <div class="my-header">
+      <div class="my-profile">
+        <div class="mp-avatar">👤</div>
+        <div class="mp-info">
+          <div class="mp-name">顾思远 <span class="tag tag-blue">男</span> <span class="tag tag-orange">28岁</span></div>
+          <div class="mp-contact">📧 siyuan.gu@healthmail.com</div>
+          <div class="mp-contact">📍 上海市浦东新区张江高科技园区科苑路88弄12号</div>
+        </div>
+      </div>
+      <div class="my-actions">
+        <div class="ma-btn ma-edit" onclick="showToast('编辑资料功能开发中…')">✏️ 编辑资料</div>
+        <div class="ma-btn ma-consult" onclick="openSubPage('consult-form')">＋ 发起咨询</div>
+      </div>
+    </div>
+
+    <div class="my-tabs">
+      <div class="mt-item active" onclick="filterConsults(this,'all')">全部</div>
+      <div class="mt-item" onclick="filterConsults(this,'active')">进行中</div>
+      <div class="mt-item" onclick="filterConsults(this,'ended')">已结束</div>
+    </div>
+
+    <div id="consultList"></div>
+
+    <div class="consult-new" onclick="openSubPage('consult-form')">
+      <span class="cn-icon">➕</span>
+      <span class="cn-text">新建咨询订单</span>
+    </div>
+
+    <div class="my-stats">
+      <div class="ms-card">
+        <div class="ms-icon">💓</div>
+        <div class="ms-value">24<span style="font-size:14px;">次</span></div>
+        <div class="ms-label">累计咨询</div>
+      </div>
+      <div class="ms-card">
+        <div class="ms-icon">📅</div>
+        <div class="ms-value">4<span style="font-size:14px;">天前</span></div>
+        <div class="ms-label">最近就诊</div>
+      </div>
+      <div class="ms-card">
+        <div class="ms-icon">🛡️</div>
+        <div class="ms-value">92</div>
+        <div class="ms-label">健康得分</div>
+      </div>
+    </div>
+    <div class="bottom-safe"></div>
+  </div>
+
+</div><!-- /.page-container -->
+
+<!-- ========== TAB BAR ========== -->
+<div class="tab-bar" id="tabBar">
+  <div class="tab-item active" onclick="switchTab('home')" data-tab="home">
+    <div class="tab-icon"><svg viewBox="0 0 24 24"><path d="M12 2L2 12h3v8h6v-6h2v6h6v-8h3L12 2z"/></svg></div>
+    <span class="tab-label">首页</span>
+  </div>
+  <div class="tab-item" onclick="showToast('健康说功能开发中…')" data-tab="talk">
+    <div class="tab-icon"><svg viewBox="0 0 24 24"><path d="M21 6h-2v9H6v2c0 .55.45 1 1 1h11l4 4V7c0-.55-.45-1-1-1zm-4 6V3c0-.55-.45-1-1-1H3c-.55 0-1 .45-1 1v14l4-4h10c.55 0 1-.45 1-1z"/></svg></div>
+    <span class="tab-label">健康说</span>
+  </div>
+  <div class="tab-item" onclick="showToast('预约功能开发中…')" data-tab="appointment">
+    <div class="tab-icon"><svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20a2 2 0 002 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM5 8V6h14v2H5zm2 4h5v5H7z"/></svg></div>
+    <span class="tab-label">预约</span>
+  </div>
+  <div class="tab-item" onclick="switchTab('my')" data-tab="my">
+    <div class="tab-icon"><svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></div>
+    <span class="tab-label">我的</span>
+  </div>
+</div>
+
+</div><!-- /.app-container -->
+
+<!-- ========== SUB PAGES ========== -->
+<!-- Consultation Form -->
+<div class="sub-page" id="sub-consult-form">
+  <div class="status-bar"></div>
+  <div class="nav-bar">
+    <span class="nav-back" onclick="closeSubPage('consult-form')">
+      <svg viewBox="0 0 12 21"><path d="M10.5 1L1.5 10.5L10.5 20"/></svg>
+      返回
+    </span>
+    <span class="nav-title">发起咨询</span>
+  </div>
+  <div class="form-header">
+    <div class="fh-icon">🏥</div>
+    <div class="fh-title">智慧医疗问诊服务</div>
+    <div class="fh-sub">请准确填写您的症状信息，我们将分配专家为您解答</div>
+  </div>
+  <div class="form-section">
+    <div class="fs-bar" style="background:var(--blue)"></div>
+    <div class="fs-header"><span class="fs-title">🪪 患者基本信息</span></div>
+    <div class="form-row">
+      <div class="form-field"><label>真实姓名</label><input type="text" placeholder="请输入姓名"></div>
+      <div class="form-field"><label>患者年龄</label><input type="number" placeholder="请输入年龄"></div>
+    </div>
+    <div class="form-field">
+      <label>患者性别</label>
+      <div class="gender-group">
+        <div class="gg-btn" id="genderM" onclick="selectGender('male')">♂ 男性</div>
+        <div class="gg-btn" id="genderF" onclick="selectGender('female')">♀ 女性</div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-field"><label>电子邮箱地址</label><input type="email" placeholder="example@health.com"></div>
+    </div>
+    <div class="form-field"><label>常住地址</label><input type="text" placeholder="请输入详细居住地址"></div>
+  </div>
+  <div class="form-section" style="border-left:3px solid var(--green);">
+    <div class="fs-bar" style="background:var(--green)"></div>
+    <div class="fs-header"><span class="fs-title">📋 病情详细描述</span></div>
+    <div class="form-field"><label>医疗问题名称</label><input type="text" placeholder="例如：持续性头痛、过敏性哮喘等"></div>
+    <div class="form-field"><label>医疗问题详述</label><textarea placeholder="请详细描述您的症状、发病时间及目前的身体状况..."></textarea></div>
+    <div class="form-field"><label>备注（选填）</label><input type="text" placeholder="是否有过敏史、家族病史或其他补充信息..."></div>
+  </div>
+  <div class="form-disclaimer">🔒 您的个人信息将严格保密，仅用于医疗咨询服务。</div>
+  <div class="form-submit">
+    <button onclick="submitConsult()">✈️ 立即提交咨询</button>
+  </div>
+  <div class="bottom-safe"></div>
+</div>
+
+<!-- Doctor Reply Page -->
+<div class="sub-page" id="sub-doctor-reply">
+  <div class="status-bar dark" style="background:linear-gradient(135deg,#4F46E5,#7C3AED)"></div>
+  <div class="reply-header">
+    <div class="rh-top">
+      <div class="rh-left"><span>🏠</span><span class="rh-title">随诊医师在线回复系统</span></div>
+      <div class="rh-case">病案号：<span class="rh-badge">CAS-20231024-0892</span></div>
+    </div>
+  </div>
+
+  <!-- Patient Info Card -->
+  <div class="reply-card">
+    <div class="reply-patient">
+      <div class="rp-avatar">👨</div>
+      <div class="rp-info">
+        <div class="rp-name">林悦鸣 <span class="tag tag-blue">男</span> <span class="tag tag-orange">32岁</span></div>
+        <div class="rp-contact">📧 lin.yueming@healthcare.org</div>
+        <div class="rp-contact">📱 +86 138-xxxx-7721</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Medical Condition Card -->
+  <div class="reply-card">
+    <div class="rc-header">📋 病情详细描述</div>
+    <div class="reply-section">
+      <div class="rs-label">医疗问题名称</div>
+      <div class="rs-content bold">持续性阵发性头晕伴视觉模糊</div>
+    </div>
+    <div class="reply-section">
+      <div class="rs-label">病情详述</div>
+      <div class="rs-content">近两周反复出现阵发性头晕，每次持续5-10分钟，多在长时间使用电脑后发作。发作时伴视物模糊、颈部僵硬感，晨起时症状加重。</div>
+    </div>
+    <div class="reply-section">
+      <div class="rs-label">备注</div>
+      <div class="rs-content italic">患者提及曾有轻微高血压病史，目前未服用特定药物。</div>
+    </div>
+  </div>
+
+  <!-- Doctor Reply Card -->
+  <div class="reply-card">
+    <div class="rc-header" style="justify-content:space-between;">
+      <span>✨ 医师病情回复</span>
+      <span class="reply-status pending">待回复</span>
+    </div>
+    <div class="reply-section">
+      <div class="rs-label">病情初步诊断原因 <span style="color:var(--danger)">*</span></div>
+      <div class="rs-content rs-box">根据患者描述的症状表现，初步诊断为<strong>颈源性眩晕</strong>。长时间使用电脑导致颈部肌肉紧张，压迫椎动脉及交感神经，引起脑供血不足，从而产生头晕和视觉模糊症状。建议进一步做颈椎X光及经颅多普勒检查以确诊。</div>
+    </div>
+    <div class="reply-section">
+      <div class="rs-label">医疗建议与指导 <span style="color:var(--danger)">*</span></div>
+      <div class="rs-content rs-box">
+        1. <strong>物理治疗</strong>：建议每日进行颈部拉伸运动，每工作1小时休息5-10分钟。<br>
+        2. <strong>环境调整</strong>：调整显示器高度至与视线平行，避免长期低头。<br>
+        3. <strong>药物建议</strong>：可考虑使用颈复康颗粒，每次1袋，每日2次，饭后服用。<br>
+        4. <strong>复查建议</strong>：2周后复诊，如症状加重请及时就诊。
+      </div>
+    </div>
+  </div>
+
+  <div class="reply-actions">
+    <button class="btn-draft" onclick="showToast('草稿已保存')">保存草稿</button>
+    <button class="btn-send" onclick="showToast('回复已发送，案件已结案');closeSubPage('doctor-reply');">发送回复并结案 ›</button>
+  </div>
+  <div class="bottom-safe"></div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+</div><!-- /.phone-frame -->
+</div><!-- /.phone-wrap -->
+
+<script>
+/* ===== Mock Data ===== */
+const consultRecords = [
+  { id:1, name:'王志平', title:'主任医师', dept:'心内科 · 上海华山医院', avatar:'👨‍⚕️', avBg:'#DBEAFE', status:'pending', statusText:'待接诊', preview:'最近经常感觉胸闷，特别是在剧烈运动后，伴有少量冷汗...约5-10分钟缓解。想咨询是否需要做心电图检查？', time:'2023-11-20 14:30', rating:null, badge:null },
+  { id:2, name:'李雪', title:'医生', dept:'皮肤科 · 在线咨询中心', avatar:'👩‍⚕️', avBg:'#EDE9FE', status:'ended', statusText:'已结束', preview:'出现红色湿疹，干燥破皮，已经涂抹了地奈德乳膏三天，症状有所减轻，请问还需要继续用药吗？', time:'2023-10-15 09:12', rating:'★ 5.0', badge:null },
+  { id:3, name:'陈建国', title:'技术专家', dept:'营养科 · 营养健康中心', avatar:'👨‍⚕️', avBg:'#D1FAE5', status:'active', statusText:'对话中', preview:'医生您好，这是我上周的体检报告，主要想了解一下甘油三酯...', time:'后天 18:45', rating:null, badge:'2条新消息' }
+];
+
+/* ===== State ===== */
+let state = { loggedIn:false, agreed:false, gender:null, codeCountdown:0, currentFilter:'all' };
+
+/* ===== Utils ===== */
+function showToast(msg){
+  var t=document.getElementById('toast');
+  t.textContent=msg;
+  t.classList.add('show');
+  setTimeout(function(){t.classList.remove('show')},2000);
+}
+function updateClock(){
+  var n=new Date();
+  var time=n.getHours()+':'+n.getMinutes().toString().padStart(2,'0');
+  var sb1=document.getElementById('sbTime'); if(sb1) sb1.textContent=time;
+  var sb2=document.getElementById('sbTime2'); if(sb2) sb2.textContent=time;
+}
+
+/* ===== Input Focus Effects ===== */
+document.getElementById('loginPhone').addEventListener('focus',function(){document.getElementById('phoneWrap').classList.add('focused')});
+document.getElementById('loginPhone').addEventListener('blur',function(){document.getElementById('phoneWrap').classList.remove('focused')});
+document.getElementById('loginCode').addEventListener('focus',function(){document.getElementById('codeWrap').classList.add('focused')});
+document.getElementById('loginCode').addEventListener('blur',function(){document.getElementById('codeWrap').classList.remove('focused')});
+
+/* ===== Login ===== */
+function toggleAgree(){
+  state.agreed=!state.agreed;
+  document.getElementById('agreeBox').classList.toggle('checked',state.agreed);
+}
+function sendCode(){
+  var phone=document.getElementById('loginPhone').value;
+  if(!phone||phone.length<11){showToast('请输入正确的手机号');return}
+  if(state.codeCountdown>0)return;
+  state.codeCountdown=60;
+  var btn=document.getElementById('codeBtn');
+  btn.classList.add('disabled');
+  var timer=setInterval(function(){
+    state.codeCountdown--;
+    if(state.codeCountdown<=0){
+      clearInterval(timer);
+      btn.textContent='获取验证码';
+      btn.classList.remove('disabled');
+      return;
+    }
+    btn.textContent=state.codeCountdown+'s后重发';
+  },1000);
+  showToast('验证码已发送至 '+phone);
+}
+function doLogin(){
+  var phone=document.getElementById('loginPhone').value;
+  var code=document.getElementById('loginCode').value;
+  if(!phone||phone.length<11){showToast('请输入手机号');return}
+  if(!code||code.length<6){showToast('请输入6位验证码');return}
+  if(!state.agreed){showToast('请先同意服务协议和隐私政策');return}
+  var btn=document.getElementById('loginBtn');
+  btn.classList.add('loading');
+  btn.innerHTML='<span class="spinner"></span> 登录中...';
+  setTimeout(function(){
+    showToast('登录成功！');
+    enterApp();
+  },800);
+}
+function enterApp(){
+  state.loggedIn=true;
+  var btn=document.getElementById('loginBtn');
+  btn.classList.remove('loading');
+  btn.innerHTML='立即登录 →';
+  document.getElementById('loginPage').classList.remove('active');
+  document.getElementById('appContainer').classList.add('active');
+  renderConsultList();
+}
+
+/* ===== Tab Navigation ===== */
+function switchTab(tab){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')});
+  document.getElementById('page-'+tab).classList.add('active');
+  document.querySelectorAll('.tab-item').forEach(function(t){t.classList.remove('active')});
+  document.querySelector('[data-tab="'+tab+'"]').classList.add('active');
+  document.getElementById('pageContainer').scrollTop=0;
+}
+
+/* ===== Sub Pages ===== */
+function openSubPage(name){
+  var el=document.getElementById('sub-'+name);
+  if(el){el.classList.add('active');el.scrollTop=0}
+}
+function closeSubPage(name){
+  document.getElementById('sub-'+name).classList.remove('active');
+}
+
+/* ===== Consult Form ===== */
+function selectGender(g){
+  state.gender=g;
+  document.getElementById('genderM').classList.toggle('selected',g==='male');
+  document.getElementById('genderF').classList.toggle('selected',g==='female');
+}
+function submitConsult(){
+  showToast('咨询已提交，专家将尽快回复');
+  setTimeout(function(){
+    closeSubPage('consult-form');
+    openSubPage('doctor-reply');
+  },800);
+}
+
+/* ===== Consult List ===== */
+function renderConsultList(){
+  var list=document.getElementById('consultList');
+  var filtered=state.currentFilter==='all'?consultRecords:consultRecords.filter(function(r){return r.status===state.currentFilter});
+  list.innerHTML=filtered.map(function(r){
+    var ratingHtml=r.rating?'<span style="color:var(--orange);font-size:13px">'+r.rating+'</span>':'';
+    var badgeHtml=r.badge?'<span class="cc-badge">'+r.badge+'</span>':'';
+    return '<div class="consult-card" onclick="openSubPage(\'doctor-reply\')">'+
+      '<div class="cc-top">'+
+        '<div class="cc-avatar" style="background:'+r.avBg+'">'+r.avatar+'</div>'+
+        '<div class="cc-info">'+
+          '<div class="cc-name">'+r.name+' '+r.title+'</div>'+
+          '<div class="cc-dept">'+r.dept+'</div>'+
+        '</div>'+
+        '<span class="cc-status '+r.status+'">'+r.statusText+'</span>'+
+      '</div>'+
+      '<div class="cc-preview">'+r.preview+'</div>'+
+      '<div class="cc-footer">'+
+        '<span class="cc-time">🕐 '+r.time+'</span>'+
+        ratingHtml+badgeHtml+
+        '<span class="cc-link">查看对话 ›</span>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+}
+function filterConsults(el,filter){
+  state.currentFilter=filter;
+  document.querySelectorAll('.my-tabs .mt-item').forEach(function(t){t.classList.remove('active')});
+  el.classList.add('active');
+  renderConsultList();
+}
+
+/* ===== Init ===== */
+updateClock();
+setInterval(updateClock,60000);
+</script>
+</body>
+</html>
